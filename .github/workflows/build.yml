@@ -15,6 +15,25 @@ jobs:
         run: |
           mkdir -p app/src/main/assets app/src/main/java/com/narayan/ai
           cp index.html app/src/main/assets/
+          mkdir -p app/src/main/res/drawable
+          cat > app/src/main/res/drawable/ic_launcher.xml <<'EOF'
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+            <background android:drawable="@drawable/ic_bg"/>
+            <foreground android:drawable="@drawable/ic_fg"/>
+          </adaptive-icon>
+          EOF
+          cat > app/src/main/res/drawable/ic_bg.xml <<'EOF'
+          <shape xmlns:android="http://schemas.android.com/apk/res/android">
+            <gradient android:angle="270" android:startColor="#0D2A66" android:endColor="#040B1A"/>
+          </shape>
+          EOF
+          cat > app/src/main/res/drawable/ic_fg.xml <<'EOF'
+          <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+            <path android:pathData="M54,24a30,30 0 1,0 0.1,0z" android:strokeWidth="3" android:strokeColor="#3B6BFF"/>
+            <path android:pathData="M43,68V40L65,68V40" android:strokeWidth="7" android:strokeColor="#22E0FF" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+          </vector>
+          EOF
+          sed -i 's|<h1>Narayan AI</h1>|<h1><svg viewBox="0 0 108 108" width="30" height="30" style="vertical-align:-6px" fill="none"><circle cx="54" cy="54" r="46" stroke="#3b6bff" stroke-width="7"/><path d="M37 76V32l34 44V32" stroke="#22e0ff" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/></svg> Narayan AI</h1>|' app/src/main/assets/index.html
           cat > settings.gradle <<'EOF'
           pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
           dependencyResolutionManagement { repositories { google(); mavenCentral() } }
@@ -32,7 +51,7 @@ jobs:
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
             <uses-permission android:name="android.permission.INTERNET"/>
             <queries><intent><action android:name="android.intent.action.TTS_SERVICE"/></intent></queries>
-            <application android:label="Narayan AI" android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
+            <application android:icon="@drawable/ic_launcher" android:label="Narayan AI" android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
               <activity android:name=".MainActivity" android:exported="true" android:windowSoftInputMode="adjustResize" android:configChanges="orientation|screenSize|keyboardHidden">
                 <intent-filter>
                   <action android:name="android.intent.action.MAIN"/>
