@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Narayan AI</title>
+<meta name="claude:search" content="Narayan AI is an all-in-one AI assistant with chat, voice input and a creation studio. It makes vector art, animations, websites, apps, games and 3D scenes, in a dark glass look with blue and cyan glow.">
+<link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#040b1a;--glass:rgba(120,190,255,.08);--line:rgba(120,210,255,.22);--text:#e8f4ff;--mut:#8aa6c8;--a:#22e0ff;--b:#3b6bff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{font-family:'Exo 2',system-ui,sans-serif;color:var(--text);background:radial-gradient(90% 60% at 50% -10%,#0d2a66,transparent 70%) var(--bg);display:flex;flex-direction:column;max-width:720px;margin:0 auto}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px}
+h1{font-size:1.3rem;text-shadow:0 0 14px var(--a)}
+button,select,textarea,input{font:inherit;color:inherit}
+button,select,.btn{background:var(--glass);border:1px solid var(--line);border-radius:12px;padding:8px 12px;cursor:pointer}
+option{background:#081430}
+button:active{transform:scale(.96)}
+:focus-visible{outline:2px solid var(--a)}
+.go{background:linear-gradient(135deg,var(--b),var(--a));color:#02101f;font-weight:700;border:0;box-shadow:0 0 18px -4px var(--a)}
+main{flex:1;min-height:0;overflow:auto;padding:0 14px}
+section{display:none}
+section.on{display:flex;flex-direction:column;gap:10px;min-height:100%;padding-bottom:8px}
+.stack{display:flex;flex-direction:column;gap:10px}
+.card,.msg{background:var(--glass);border:1px solid var(--line);border-radius:16px;padding:12px;backdrop-filter:blur(14px)}
+.msg{white-space:pre-wrap;overflow-wrap:anywhere;max-width:90%;align-self:flex-start;animation:in .25s}
+.msg.user{align-self:flex-end;background:linear-gradient(135deg,#1c3f9e,#0b607f)}
+.msg button{display:block;margin-top:8px;font-size:.8rem;padding:3px 10px}
+@keyframes in{from{opacity:0;transform:translateY(6px)}}
+.orb{width:110px;height:110px;border-radius:50%;margin:10vh auto 24px;background:radial-gradient(circle at 35% 30%,#fff,var(--a) 22%,var(--b) 60%,transparent 72%);box-shadow:0 0 50px var(--b);animation:p 4s ease-in-out infinite}
+.busy .orb{animation-duration:1s}
+@keyframes p{50%{transform:scale(1.1);box-shadow:0 0 80px var(--a)}}
+.mut{text-align:center;color:var(--mut)}
+.bar{display:flex;gap:6px;align-items:flex-end;position:sticky;bottom:0;margin-top:auto;padding:8px 0;background:var(--bg)}
+textarea{flex:1;min-width:0;resize:none;background:var(--glass);border:1px solid var(--line);border-radius:14px;padding:9px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.sel{border-color:var(--a);box-shadow:0 0 12px -2px var(--a)}
+iframe{width:100%;height:55vh;flex:none;border:1px solid var(--line);border-radius:16px;background:#fff}
+pre{overflow:auto;max-height:55vh;font-size:.75rem}
+[hidden]{display:none!important}
+nav{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:8px 10px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.calm *{animation:none!important}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<header><h1>Narayan AI</h1>
+<select id="model" aria-label="Model"><option value="auto">Auto model</option><option value="default">Balanced</option><option value="complex">Deep thinking</option></select></header>
+<main>
+<section id="chat" class="on">
+<div id="msgs" class="stack"></div>
+<div id="note" class="mut" role="status"></div>
+<div class="bar">
+<label class="btn" title="Attach file">＋<input id="file" type="file" hidden accept=".txt,.md,.csv,.json,.js,.py,.html,.css,.java,.kt,image/*"></label>
+<button id="mic" aria-label="Voice input">🎤</button>
+<textarea id="q" rows="1" placeholder="Ask Narayan"></textarea>
+<button id="send" class="go">Send</button>
+</div>
+</section>
+<section id="studio">
+<div id="kinds" class="chips"></div>
+<textarea id="idea" rows="3" style="flex:none" placeholder="Describe what to create"></textarea>
+<button id="make" class="go">Create</button>
+<div id="status" class="mut" role="status"></div>
+<div id="tools" class="chips" hidden><button id="toggle">Show code</button><button id="copy">Copy code</button></div>
+<iframe id="view" sandbox="allow-scripts" title="Preview" hidden></iframe>
+<pre id="code" class="card" hidden></pre>
+</section>
+<section id="history"><button id="new" class="go">New chat</button><div id="list" class="stack"></div></section>
+<section id="settings">
+<label class="row card">Gemini API key<input type="password" id="key" style="flex:1;min-width:0;background:transparent"></label>
+<label class="row card">Read replies aloud<input type="checkbox" id="speak"></label>
+<label class="row card">Voice language<select id="lang"><option value="en-IN">English</option><option value="hi-IN">हिन्दी</option></select></label>
+<label class="row card">Glow color<input type="color" id="glow"></label>
+<label class="row card">Animations<input type="checkbox" id="anim"></label>
+<button id="clear">Delete all chats</button>
+</section>
+</main>
+<nav><button data-t="chat" class="sel">Chat</button><button data-t="studio">Studio</button><button data-t="history">History</button><button data-t="settings">Settings</button></nav>
+<script>
+const $=id=>document.getElementById(id);
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+let chats=load('ny-chats',[]),cur=null,file=null,busy=false,ctl=null,sample=null,kind='Art',code='';
+const cfg=Object.assign({key:'',model:'auto',speak:false,lang:'en-IN',glow:'#22e0ff',anim:true},load('ny-cfg',{}));
+const ready=Promise.resolve();sample=gemini;
+async function gemini(input,o={}){
+ if(!cfg.key)throw{code:'no_key'};
+ const msgs=typeof input==='string'?[{role:'user',content:input}]:input;
+ const contents=msgs.map(m=>({role:m.role==='assistant'?'model':'user',parts:[{text:m.content}]}));
+ for(const f of o.images||[]){
+  const u=await new Promise(r=>{const x=new FileReader();x.onload=()=>r(x.result);x.readAsDataURL(f)});
+  contents[contents.length-1].parts.push({inlineData:{mimeType:f.type,data:u.split(',')[1]}});
+ }
+ const model=o.modelTier==='complex'?'gemini-3.8-flash':'gemini-3.5-flash-lite';
+ const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent',{method:'POST',signal:o.signal,headers:{'content-type':'application/json','x-goog-api-key':cfg.key},body:JSON.stringify({contents})});
+ if(!r.ok)throw{code:r.status===429?'rate_limited':r.status===400||r.status===403?'bad_key':'api'};
+ const c=(await r.json()).candidates?.[0];
+ const text=(c?.content?.parts||[]).filter(p=>!p.thought).map(p=>p.text||'').join('');
+ if(!text)throw{code:'api'};
+ o.onText?.({text});
+ return{text,truncated:c.finishReason==='MAX_TOKENS'};
+}
+gemini.limits=async()=>({images:true});
+const tier=t=>cfg.model!=='auto'?cfg.model:(/code|app|website|game|3d|bug|math/i.test(t)||t.length>400?'complex':'default');
+const why=e=>e.code==='no_key'?'Add your Gemini API key in Settings.':e.code==='bad_key'?'Check your API key in Settings.':e.code==='rate_limited'?'Too many requests. Wait a little and try again.':e.code==='not_granted'?'AI permission was not allowed.':'Could not finish. Please try again.';
+const noAI='AI is not available in this view. Open the published link while signed in to Claude.';
+const note=t=>$('note').textContent=t;
+const copy=(t,b)=>window.Android?(Android.copy(t),b.textContent='Copied'):navigator.clipboard?.writeText(t).then(()=>b.textContent='Copied',()=>b.textContent='Copy failed');
+const down=()=>document.querySelector('main').scrollTop=1e9;
+function el(tag,cls,text,parent){const e=document.createElement(tag);e.className=cls;e.textContent=text;parent.append(e);return e}
+function render(){
+ const box=$('msgs');box.textContent='';
+ if(!cur){el('div','orb','',box);el('p','mut','Namaste! What shall we create today?',box);return}
+ for(const m of cur.msgs){const d=el('div','msg '+m.role,m.content,box);if(m.role==='assistant'){const b=el('button','','Copy',d);b.onclick=()=>copy(m.content,b)}}
+ down();
+}
+function show(t){
+ document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id===t));
+ document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('sel',b.dataset.t===t));
+ if(t==='history'){const l=$('list');l.textContent='';if(!chats.length)el('p','mut','No chats yet. Start one in Chat.',l);
+  chats.forEach(c=>el('button','',c.title,l).onclick=()=>{cur=c;render();show('chat')})}
+}
+async function send(){
+ const text=$('q').value.trim();if(!text||busy)return;
+ busy=true;await ready;
+ if(!sample){busy=false;return note(noAI)}
+ const chat=cur||{title:text.slice(0,40),msgs:[]},f=file;
+ if(!cur){cur=chat;chats.unshift(chat)}
+ chat.msgs.push({role:'user',content:text});$('q').value='';note('');render();
+ document.body.classList.add('busy');
+ const out=el('div','msg','Thinking…',$('msgs'));down();
+ let h=chat.msgs.slice(-11).map(m=>({...m}));
+ if(h[0].role!=='user')h.shift();
+ h[0].content="You are Narayan AI, a helpful all-in-one assistant. Reply in the user's language, in plain text.\n\n"+h[0].content;
+ const o={cache:false,modelTier:tier(text),onText:r=>{out.textContent=r.text;down()}};
+ if(f?.text)h[h.length-1].content+='\n\nAttached file '+f.name+':\n'+f.text;
+ if(f?.img)o.images=[f.img];
+ try{
+  const r=await sample(h,o);
+  chat.msgs.push({role:'assistant',content:r.text});file=null;
+  chats=chats.slice(0,30);save('ny-chats',chats);
+  if(cfg.speak&&window.Android)Android.speak(r.text.slice(0,600),cfg.lang);
+  else if(cfg.speak&&window.speechSynthesis){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(r.text.slice(0,600));u.lang=cfg.lang;speechSynthesis.speak(u)}
+ }catch(e){chat.msgs.pop();if(!chat.msgs.length){chats=chats.filter(c=>c!==chat);cur=null}$('q').value=text;note(why(e))}
+ busy=false;document.body.classList.remove('busy');render();
+}
+$('send').onclick=send;
+$('file').onchange=async e=>{
+ const f=e.target.files[0];e.target.value='';if(!f)return;
+ await ready;
+ if(f.type.startsWith('image/')){
+  const lim=sample&&await sample.limits().catch(()=>null);
+  if(!lim?.images)return note('Image upload is not available here.');
+  file={name:f.name,img:f};
+ }else file={name:f.name,text:(await f.text()).slice(0,20000)};
+ note('Attached: '+f.name+'. Now type your question.');
+};
+$('mic').onclick=()=>{
+ if(window.Android)return Android.listen(cfg.lang);
+ const R=window.SpeechRecognition||window.webkitSpeechRecognition,fail=()=>note('Voice input is blocked here. Use the mic on your keyboard.');
+ if(!R)return fail();
+ const r=new R();r.lang=cfg.lang;
+ r.onresult=e=>$('q').value=e.results[0][0].transcript;
+ r.onerror=fail;r.onend=()=>$('mic').classList.remove('sel');
+ try{r.start();$('mic').classList.add('sel');note('Listening…')}catch{fail()}
+};
+const kinds={Art:'an SVG illustration that fills the screen',Animation:'a looping animated video-like scene',Website:'a responsive website',App:'a working mobile app',Game:'a playable touch-friendly game','3D':'a 3D model on a canvas that rotates by dragging'};
+Object.keys(kinds).forEach(k=>{const b=el('button',k===kind?'sel':'',k,$('kinds'));b.onclick=()=>{kind=k;[...$('kinds').children].forEach(c=>c.classList.toggle('sel',c===b))}});
+$('make').onclick=async()=>{
+ if(ctl)return ctl.abort();
+ const idea=$('idea').value.trim(),st=$('status');
+ if(!idea)return st.textContent='Describe your idea first.';
+ const mine=ctl=new AbortController();$('make').textContent='Stop';
+ await ready;
+ if(!sample)st.textContent=noAI;else try{
+  st.textContent='Creating… this can take a minute.';
+  const r=await sample('Create '+kinds[kind]+': '+idea+'\nReply with only one complete, compact, self-contained HTML document in a code block. No external files or libraries.',{cache:false,modelTier:cfg.model==='default'?'default':'complex',signal:mine.signal,onText:x=>st.textContent='Creating… '+x.text.length+' characters'});
+  const m=r.text.match(/```(?:html)?\s*([\s\S]*?)(```|$)/);
+  code=m?m[1]:r.text;
+  $('view').srcdoc=code;$('code').textContent=code;
+  $('view').hidden=$('tools').hidden=false;$('code').hidden=true;$('toggle').textContent='Show code';
+  st.textContent=r.truncated?'The result was cut off. Try a simpler idea.':'Created.';
+ }catch(e){st.textContent=mine.signal.aborted?'Stopped.':why(e)}
+ ctl=null;$('make').textContent='Create';
+};
+$('toggle').onclick=()=>{const c=$('code').hidden;$('code').hidden=!c;$('view').hidden=c;$('toggle').textContent=c?'Show preview':'Show code'};
+$('copy').onclick=e=>copy(code,e.target);
+$('new').onclick=()=>{cur=null;render();show('chat')};
+let sure=false;
+$('clear').onclick=e=>{
+ if(!sure){sure=true;e.target.textContent='Tap again to delete';return}
+ sure=false;chats=[];cur=null;save('ny-chats',chats);render();e.target.textContent='Chats deleted';
+};
+function apply(){document.documentElement.style.setProperty('--a',cfg.glow);document.body.classList.toggle('calm',!cfg.anim)}
+for(const k of ['key','model','speak','lang','glow','anim']){
+ const i=$(k),p=i.type==='checkbox'?'checked':'value';i[p]=cfg[k];
+ i.onchange=()=>{cfg[k]=i[p];save('ny-cfg',cfg);apply()};
+}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.t));
+apply();render();
+</script>
+</body>
+</html>
