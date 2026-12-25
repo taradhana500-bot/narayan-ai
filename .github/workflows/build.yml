@@ -1,0 +1,117 @@
+name: Build APK
+on: [push, workflow_dispatch]
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with: {distribution: temurin, java-version: '17'}
+      - uses: gradle/actions/setup-gradle@v5
+        with: {gradle-version: '8.9'}
+      - name: Create Android project
+        run: |
+          mkdir -p app/src/main/assets app/src/main/java/com/narayan/ai
+          cp index.html app/src/main/assets/
+          cat > settings.gradle <<'EOF'
+          pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
+          dependencyResolutionManagement { repositories { google(); mavenCentral() } }
+          include ':app'
+          EOF
+          cat > app/build.gradle <<'EOF'
+          plugins { id 'com.android.application' version '8.7.3' }
+          android {
+            namespace 'com.narayan.ai'
+            compileSdk 35
+            defaultConfig { applicationId 'com.narayan.ai'; minSdk 26; targetSdk 34; versionCode 1; versionName '1.0' }
+          }
+          EOF
+          cat > app/src/main/AndroidManifest.xml <<'EOF'
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+            <uses-permission android:name="android.permission.INTERNET"/>
+            <queries><intent><action android:name="android.intent.action.TTS_SERVICE"/></intent></queries>
+            <application android:label="Narayan AI" android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
+              <activity android:name=".MainActivity" android:exported="true" android:windowSoftInputMode="adjustResize" android:configChanges="orientation|screenSize|keyboardHidden">
+                <intent-filter>
+                  <action android:name="android.intent.action.MAIN"/>
+                  <category android:name="android.intent.category.LAUNCHER"/>
+                </intent-filter>
+              </activity>
+            </application>
+          </manifest>
+          EOF
+          cat > app/src/main/java/com/narayan/ai/MainActivity.java <<'EOF'
+          package com.narayan.ai;
+
+          import android.app.Activity;
+          import android.content.*;
+          import android.net.Uri;
+          import android.os.Bundle;
+          import android.speech.RecognizerIntent;
+          import android.speech.tts.TextToSpeech;
+          import android.webkit.*;
+          import java.util.*;
+
+          public class MainActivity extends Activity {
+            WebView web;
+            ValueCallback<Uri[]> files;
+            TextToSpeech tts;
+
+            @Override protected void onCreate(Bundle b) {
+              super.onCreate(b);
+              tts = new TextToSpeech(this, s -> {});
+              web = new WebView(this);
+              setContentView(web);
+              web.getSettings().setJavaScriptEnabled(true);
+              web.getSettings().setDomStorageEnabled(true);
+              web.addJavascriptInterface(this, "Android");
+              web.setWebChromeClient(new WebChromeClient() {
+                @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
+                  files = cb;
+                  startActivityForResult(new Intent(Intent.ACTION_GET_CONTENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE), 1);
+                  return true;
+                }
+              });
+              try (Scanner s = new Scanner(getAssets().open("index.html"), "UTF-8")) {
+                web.loadDataWithBaseURL("https://narayan.app/", s.useDelimiter("\\A").next(), "text/html", "utf-8", null);
+              } catch (Exception e) { throw new RuntimeException(e); }
+            }
+
+            @Override protected void onActivityResult(int req, int res, Intent d) {
+              if (req == 1 && files != null) {
+                files.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(res, d));
+                files = null;
+              } else if (req == 2 && res == RESULT_OK && d != null) {
+                String t = d.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS).get(0);
+                web.evaluateJavascript("document.getElementById('q').value=" + org.json.JSONObject.quote(t), null);
+              }
+            }
+
+            @JavascriptInterface public void listen(String lang) {
+              runOnUiThread(() -> {
+                try {
+                  startActivityForResult(new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                    .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                    .putExtra(RecognizerIntent.EXTRA_LANGUAGE, lang), 2);
+                } catch (ActivityNotFoundException e) { }
+              });
+            }
+
+            @JavascriptInterface public void speak(String text, String lang) {
+              tts.setLanguage(Locale.forLanguageTag(lang));
+              tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "n");
+            }
+
+            @JavascriptInterface public void copy(String text) {
+              getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("Narayan", text));
+            }
+          }
+          EOF
+      - name: Build APK
+        run: gradle assembleDebug
+      - name: Publish APK to Releases
+        run: gh release create "v$GITHUB_RUN_NUMBER" app/build/outputs/apk/debug/app-debug.apk --title "Narayan AI $GITHUB_RUN_NUMBER" --notes "APK"
+        env:
+          GH_TOKEN: ${{ github.token }}
